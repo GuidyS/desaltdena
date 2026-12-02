@@ -6,6 +6,7 @@ import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGri
 import { Navigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import api from "@/lib/axios";
+import { isGuest, leaveGuestMode } from "@/lib/guest";
 
 const features = [
   { icon: UtensilsCrossed, label: "กรอกข้อมูลอาหาร", path: "/food-log", bg: "bg-[hsl(30,90%,55%)]" },
@@ -20,21 +21,24 @@ const dayMapping: Record<number, string> = {
 
 const Dashboard = () => {
   const navigate = useNavigate();
+  const guest = isGuest();
   const [chartData, setChartData] = useState<any[]>([]);
 
   // ดึงข้อมูล User
   // 1. ใช้ useState เก็บ userData เพื่อให้ React ติดตามการเปลี่ยนแปลงได้
   const [userData, setUserData] = useState<any>(() => {
     const saved = localStorage.getItem("user");
-    return saved ? JSON.parse(saved) : null;
+    return saved ? JSON.parse(saved) : isGuest() ? { full_name: "ผู้เยี่ยมชม" } : null;
   });
 
   useEffect(() => {
 
     if (!userData) {
-      navigate("/login", { replace: true });
+      navigate("/", { replace: true });
       return;
     }
+
+    if (guest) return;
     
     if (userData && userData.pretest_done === 0) {
       navigate("/pretest", { replace: true });
@@ -85,7 +89,7 @@ const Dashboard = () => {
     };
     
     fetchWeeklyData();
-  }, [navigate, userData?.user_id, userData?.pretest_done]); // ใส่ dependency ป้องกัน warning
+  }, [navigate, guest, userData?.user_id, userData?.pretest_done]); // ใส่ dependency ป้องกัน warning
 
   const needsPosttest = (() => {
       if (!userData || userData.posttest_done !== 0) return false;
@@ -99,6 +103,20 @@ const Dashboard = () => {
 
   return (
     <PageLayout>
+      {guest && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+          <p className="text-sm text-foreground">กำลังใช้งานแบบผู้เยี่ยมชม ข้อมูลส่วนตัวและการบันทึกต้องเข้าสู่ระบบ</p>
+          <button
+            className="rounded-xl gradient-btn px-4 py-2 text-sm font-semibold text-primary-foreground"
+            onClick={() => {
+              leaveGuestMode();
+              navigate("/");
+            }}
+          >
+            เข้าสู่ระบบ
+          </button>
+        </div>
+      )}
 
       {/* 🌟 แสดง Banner แจ้งเตือนถ้าถึงเวลาทำ Post-test */}
       {needsPosttest && (
@@ -134,6 +152,7 @@ const Dashboard = () => {
         <div className="glass-card rounded-2xl p-5 shadow-lg">
           <h2 className="font-heading text-lg font-semibold text-foreground">ปริมาณโซเดียม</h2>
           <p className="mb-4 text-xs text-muted-foreground">รายสัปดาห์(mg)</p>
+          {guest && <p className="mb-4 text-sm text-muted-foreground">เข้าสู่ระบบเพื่อดูข้อมูลรายสัปดาห์ของคุณ</p>}
           <div className="h-48">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>

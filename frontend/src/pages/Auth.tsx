@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import api from "@/lib/axios";
 import logo from "@/assets/logo-pharmacy.png";
+import { enterGuestMode, leaveGuestMode } from "@/lib/guest";
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -91,6 +92,7 @@ const Auth = () => {
 
         if (response.data.status === "success") {
           const user = response.data.user;
+          leaveGuestMode();
           localStorage.setItem("user", JSON.stringify(response.data.user));
 
           if (user.user_role === 'Admin') {
@@ -505,6 +507,16 @@ const Auth = () => {
                 </svg>
                 เข้าสู่ระบบด้วย Google
               </motion.button>
+              <button
+                type="button"
+                onClick={() => {
+                  enterGuestMode();
+                  navigate("/dashboard");
+                }}
+                className="w-full rounded-xl border border-primary/50 bg-primary/5 py-3.5 font-semibold text-primary transition-colors hover:bg-primary/10"
+              >
+                เข้าใช้งานแบบผู้เยี่ยมชม
+              </button>
             </>
           )}
         </form>
