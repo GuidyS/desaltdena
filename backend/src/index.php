@@ -1,4 +1,5 @@
 <?php
+    ini_set('display_errors', '0');
     // ตั้งค่า CORS (ต้องอยู่บรรทัดแรกๆ ก่อน logic อื่น)
     header('Content-Type: application/json; charset=utf-8');
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
@@ -18,7 +19,7 @@
 
     $page = isset($_GET['page']) ? $_GET['page'] : '';
 
-    if ($page !== 'health') {
+    if ($page !== 'health' && $page !== 'medicine-info') {
         require_once __DIR__ . '/auth/database-session.php';
         session_set_save_handler(new DatabaseSession(), true);
         session_set_cookie_params([
@@ -29,7 +30,16 @@
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
-        session_start();
+        try {
+            if (!@session_start()) {
+                throw new RuntimeException('Unable to start database session');
+            }
+        } catch (Throwable $e) {
+            error_log('Session startup failed: ' . $e->getMessage());
+            http_response_code(503);
+            echo json_encode(['status' => 'error', 'message' => 'ฐานข้อมูลยังไม่พร้อมใช้งาน']);
+            exit;
+        }
     }
 
     switch ($page) {

@@ -28,7 +28,8 @@ try {
             "herbs" => $herbs
         ]
     ]);
-} catch (Exception $e) {
-    http_response_code(500);
-    echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+} catch (Throwable $e) {
+    error_log('Medicine data unavailable: ' . $e->getMessage());
+    http_response_code(503);
+    echo json_encode(["status" => "error", "message" => "รายการยาและสมุนไพรยังไม่พร้อมใช้งาน"]);
 }

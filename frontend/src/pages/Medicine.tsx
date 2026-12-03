@@ -22,10 +22,38 @@ type Category = {
   items: DetailItem[];
 };
 
+const baseCategories: Category[] = [
+  {
+    title: "NSAIDs",
+    description: "ยาแก้ปวดลดอักเสบที่อาจส่งผลต่อไต",
+    icon: Pill,
+    color: "from-[hsl(255,60%,65%)] to-[hsl(280,60%,60%)]",
+    infographic: "/infographic/info-nsaids.jpg",
+    items: [],
+  },
+  {
+    title: "Corticosteroid",
+    description: "ยาสเตียรอยด์ที่อาจทำให้ร่างกายกักเก็บโซเดียม",
+    icon: Pill,
+    color: "from-[hsl(200,60%,55%)] to-[hsl(220,70%,65%)]",
+    infographic: "/infographic/info-corticosteroid.jpg",
+    items: [],
+  },
+  {
+    title: "สมุนไพรที่มีพิษต่อไต",
+    description: "สมุนไพรที่ควรระวังเพราะอาจส่งผลเสียต่อไต",
+    icon: Leaf,
+    color: "from-[hsl(30,70%,55%)] to-[hsl(15,70%,55%)]",
+    infographic: "/infographic/info-herbs.jpg",
+    items: [],
+  },
+];
+
   const Medicine = () => {
     const navigate = useNavigate();
     const [isLoading, setIsLoading] = useState(true);
-    const [categories, setCategories] = useState<Category[]>([]); // ✅ เปลี่ยนมาใช้ State
+    const [categories, setCategories] = useState<Category[]>(baseCategories);
+    const [dataError, setDataError] = useState(false);
     const [viewingImage, setViewingImage] = useState<string | null>(null);
     const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
     const [expandedItem, setExpandedItem] = useState<string | null>(null);
@@ -35,7 +63,8 @@ type Category = {
       try {
         const response = await api.get("/index.php?page=medicine-info");
         if (response.data.status === "success") {
-          const { medicines, herbs } = response.data.data;
+          const medicines = Array.isArray(response.data.data?.medicines) ? response.data.data.medicines : [];
+          const herbs = Array.isArray(response.data.data?.herbs) ? response.data.data.herbs : [];
 
           // ✅ 1. ลอจิกสำหรับกลุ่ม "ยา" (NSAIDs / Corticosteroid) - เก็บรายละเอียดไว้ครบถ้วน
           const mapMedicine = (m: any) => ({
@@ -50,49 +79,30 @@ type Category = {
           const mapHerb = (h: any) => ({
             id: h.herb_id,
             name: h.title,
-            detail: `ข้อมูล: ${h.content.detail || ""}`, // แสดงเฉพาะรายละเอียดพื้นฐาน
-            warning: h.content.warning || "",
+            detail: `ข้อมูล: ${h.content?.detail || ""}`, // แสดงเฉพาะรายละเอียดพื้นฐาน
+            warning: h.content?.warning || "",
             image: h.image_path ? `/med-herb/${h.image_path}` : undefined
           });
 
-          const formattedCategories: Category[] = [
-            {
-              title: "NSAIDs",
-              description: "ยาแก้ปวดลดอักเสบที่อาจส่งผลต่อไต",
-              icon: Pill,
-              color: "from-[hsl(255,60%,65%)] to-[hsl(280,60%,60%)]",
-              infographic: "/infographic/info-nsaids.jpg",
-              items: medicines.filter((m: any) => m.med_category === "NSAIDs").map(mapMedicine)
-            },
-            {
-              title: "Corticosteroid",
-              description: "ยาสเตียรอยด์ที่อาจทำให้ร่างกายกักเก็บโซเดียม",
-              icon: Pill,
-              color: "from-[hsl(200,60%,55%)] to-[hsl(220,70%,65%)]",
-              infographic: "/infographic/info-corticosteroid.jpg",
-              items: medicines.filter((m: any) => m.med_category === "Corticosteroid").map(mapMedicine)
-            },
-            {
-              title: "สมุนไพรที่มีพิษต่อไต",
-              description: "สมุนไพรที่ควรระวังเพราะอาจส่งผลเสียต่อไต",
-              icon: Leaf,
-              color: "from-[hsl(30,70%,55%)] to-[hsl(15,70%,55%)]",
-              infographic: "/infographic/info-herbs.jpg",
-              items: herbs.map(mapHerb) // ✅ ใช้ฟังก์ชัน mapHerb ที่ตัดข้อมูลส่วนเกินออกแล้ว
-            }
-          ];
+          const formattedCategories: Category[] = baseCategories.map((category) => ({
+            ...category,
+            items: category.title === "สมุนไพรที่มีพิษต่อไต"
+              ? herbs.map(mapHerb)
+              : medicines.filter((m: any) => m.med_category === category.title).map(mapMedicine),
+          }));
           setCategories(formattedCategories);
+        } else {
+          setDataError(true);
         }
       } catch (error) {
         console.error("Failed to fetch medicine data", error);
+        setDataError(true);
       } finally {
         setIsLoading(false);
       }
     };
     fetchMedicineData();
   }, []);
-
-  if (isLoading) return <div className="p-10 text-center">กำลังโหลดข้อมูล...</div>;
 
   return (
     <PageLayout>
@@ -109,6 +119,16 @@ type Category = {
             ความรู้เกี่ยวกับยา
           </h1>
         </div>
+
+        {(isLoading || dataError || categories.every((category) => category.items.length === 0)) && (
+          <p className="rounded-xl bg-card/70 px-4 py-3 text-sm text-muted-foreground">
+            {isLoading
+              ? "กำลังโหลดรายการยาและสมุนไพร..."
+              : dataError
+                ? "รายการยาและสมุนไพรยังไม่พร้อมใช้งาน สามารถดูอินโฟกราฟิกด้านล่างได้"
+                : "ยังไม่มีรายการยาและสมุนไพรเพิ่มเติม สามารถดูอินโฟกราฟิกด้านล่างได้"}
+          </p>
+        )}
 
         <div className="space-y-4">
           {categories.map((cat, i) => {
@@ -138,7 +158,16 @@ type Category = {
                 </div>
 
                 {/* Tags area - click to expand dropdown */}
-                <div
+                {cat.items.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setViewingImage(cat.infographic)}
+                    className="block w-full p-3 text-left"
+                  >
+                    <img src={cat.infographic} alt={`อินโฟกราฟิก ${cat.title}`} className="mx-auto max-h-64 w-full rounded-xl object-contain" />
+                    <span className="mt-2 block text-center text-xs text-muted-foreground">กดภาพเพื่อดูขนาดเต็ม</span>
+                  </button>
+                ) : <div
                   className="p-3 cursor-pointer"
                   onClick={() => {
                     setExpandedCategory(isOpen ? null : cat.title);
@@ -160,7 +189,7 @@ type Category = {
                     </div>
                     <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
                   </div>
-                </div>
+                </div>}
 
                 {/* Dropdown detail list */}
                 <AnimatePresence>
