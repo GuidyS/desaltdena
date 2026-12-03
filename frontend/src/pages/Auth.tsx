@@ -4,6 +4,7 @@ import { Eye, EyeOff, Droplets, User, Lock, Mail, ChevronDown } from "lucide-rea
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import api from "@/lib/axios";
+import axios from "axios";
 import logo from "@/assets/logo-pharmacy.png";
 import { enterGuestMode, leaveGuestMode } from "@/lib/guest";
 
@@ -46,6 +47,23 @@ const Auth = () => {
     general: "บุคคลทั่วไป",
     teacher: "อาจารย์",
     student: "นักศึกษา",
+  };
+
+  const authErrorMessage = (error: unknown, fallback: string) => {
+    if (axios.isAxiosError(error)) {
+      const message = error.response?.data?.message;
+      if (typeof message === "string" && message) return message;
+      if (!error.response || error.response.status >= 500) {
+        return "ยังเชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบว่า Backend ทำงานอยู่แล้วลองอีกครั้ง";
+      }
+    }
+    return fallback;
+  };
+
+  const enterApp = (user: { user_id: number; user_role: string }) => {
+    leaveGuestMode();
+    localStorage.setItem("user", JSON.stringify(user));
+    navigate(user.user_role === "Admin" ? "/admin" : "/dashboard", { replace: true });
   };
 
   // Reset form state when switching between login and register
@@ -91,21 +109,12 @@ const Auth = () => {
         });
 
         if (response.data.status === "success") {
-          const user = response.data.user;
-          leaveGuestMode();
-          localStorage.setItem("user", JSON.stringify(response.data.user));
-
-          if (user.user_role === 'Admin') {
-            navigate("/admin"); // ถ้าเป็น Admin ให้ไปหน้าจัดการทันที
-          } else if (user.pretest_done === 0) {
-            navigate("/pretest");
-          } else {
-            navigate("/splash");
-          }
+          enterApp(response.data.user);
+        } else {
+          setErrorMsg(response.data.message || "เข้าสู่ระบบไม่สำเร็จ");
         }
-      } catch (error: any) {
-        const message = error.response?.data?.message || "เกิดข้อผิดพลาดในการเข้าสู่ระบบ";
-        setErrorMsg(message);
+      } catch (error: unknown) {
+        setErrorMsg(authErrorMessage(error, "เกิดข้อผิดพลาดในการเข้าสู่ระบบ"));
       }
 
     } else {
@@ -164,15 +173,16 @@ const Auth = () => {
         });
 
         if (response.data.status === "success") {
-          setIsLogin(true); // เมื่อสมัครเสร็จ ให้สลับไปหน้า Login
           toast({
             title: "สมัครสมาชิกสำเร็จ!",
-            description: "กรุณาเข้าสู่ระบบ",
+            description: "เข้าสู่ระบบแล้ว",
           });
+          enterApp(response.data.user);
+        } else {
+          setErrorMsg(response.data.message || "สมัครสมาชิกไม่สำเร็จ");
         }
-      } catch (error: any) {
-        const message = error.response?.data?.message || "เกิดข้อผิดพลาดในการสมัครสมาชิก";
-        setErrorMsg(message);
+      } catch (error: unknown) {
+        setErrorMsg(authErrorMessage(error, "เกิดข้อผิดพลาดในการสมัครสมาชิก"));
       }
     }
   };
@@ -495,7 +505,7 @@ const Auth = () => {
                 type="button"
                 onClick={() => {
                   // ให้วิ่งไปที่หน้า PHP ที่คุณทำโลจิก Google ไว้
-                  window.location.href = "https://desaltdena-backend-production.up.railway.app/index.php?page=google-callback"; 
+                  window.location.href = `${api.defaults.baseURL || window.location.origin}/index.php?page=google-callback`;
                 }}
                 className="flex w-full items-center justify-center gap-3 rounded-xl border border-border bg-card py-3.5 font-medium text-foreground shadow-sm transition-all hover:bg-secondary"
               >

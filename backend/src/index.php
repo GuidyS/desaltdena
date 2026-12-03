@@ -2,7 +2,12 @@
     session_start();
 
     // ตั้งค่า CORS (ต้องอยู่บรรทัดแรกๆ ก่อน logic อื่น)
-    header("Access-Control-Allow-Origin: http://localhost:5174");
+    header('Content-Type: application/json; charset=utf-8');
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+    if ($origin !== '' && $origin === (getenv('FRONTEND_ORIGIN') ?: 'http://localhost:5174')) {
+        header('Access-Control-Allow-Origin: ' . $origin);
+        header('Vary: Origin');
+    }
     header("Access-Control-Allow-Credentials: true");
     header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
     header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, ngrok-skip-browser-warning");
@@ -16,6 +21,10 @@
     $page = isset($_GET['page']) ? $_GET['page'] : '';
 
     switch ($page) {
+
+        case 'health':
+            echo json_encode(['status' => 'success', 'service' => 'backend']);
+            break;
 
         case 'profile':
         require_once './config/config.php';
@@ -53,11 +62,14 @@
             require_once './config/config.php';
             $db = new Connect();
             
-            $stmt = $db->prepare("SELECT user_id, full_name, email, user_role FROM users WHERE user_id = :id");
+            $stmt = $db->prepare("SELECT user_id, full_name, email, user_role, pretest_done, posttest_done FROM users WHERE user_id = :id");
             $stmt->execute([':id' => $_SESSION['user_id']]);
             $user = $stmt->fetch(PDO::FETCH_ASSOC);
             
             if ($user) {
+                $user['user_id'] = (int)$user['user_id'];
+                $user['pretest_done'] = (int)$user['pretest_done'];
+                $user['posttest_done'] = (int)$user['posttest_done'];
                 echo json_encode(["status" => "success", "user" => $user]);
             } else {
                 echo json_encode(["status" => "error", "message" => "User not found"]);

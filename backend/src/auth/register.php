@@ -17,16 +17,12 @@ if(empty($email) || empty($password) || empty($full_name)) {
     exit;
 }
 
-$db = new Connect();
-$password_hash = password_hash($password, PASSWORD_DEFAULT);
-
-// เตรียม SQL ให้ตรงกับ Table 'users'
-$sql = "INSERT INTO users (full_name, email, password_hash, gender, age, weight_kg, height_cm, user_role) 
-        VALUES (:name, :email, :pw, :gender, :age, :weight, :height, :role)";
-
-$stmt = $db->prepare($sql);
-
 try {
+    $db = new Connect();
+    $password_hash = password_hash($password, PASSWORD_DEFAULT);
+    $sql = "INSERT INTO users (full_name, email, password_hash, gender, age, weight_kg, height_cm, user_role)
+            VALUES (:name, :email, :pw, :gender, :age, :weight, :height, :role)";
+    $stmt = $db->prepare($sql);
     $stmt->execute([
         ':name' => $full_name,
         ':email' => $email,
@@ -37,13 +33,35 @@ try {
         ':height' => $height_cm,
         ':role' => $role
     ]);
-    
-    echo json_encode(["status" => "success", "message" => "ลงทะเบียนสำเร็จ!"]);
+
+    $user_id = (int)$db->lastInsertId();
+    session_regenerate_id(true);
+    $_SESSION['user_id'] = $user_id;
+    $_SESSION['full_name'] = $full_name;
+
+    echo json_encode([
+        "status" => "success",
+        "message" => "ลงทะเบียนสำเร็จ!",
+        "user" => [
+            "user_id" => $user_id,
+            "full_name" => $full_name,
+            "email" => $email,
+            "user_role" => $role,
+            "pretest_done" => 0,
+            "posttest_done" => 0
+        ]
+    ]);
 } catch (PDOException $e) {
-    http_response_code(400);
-    if ($e->getCode() == 23000) {
+    if ($e->getCode() == '23000') {
+        http_response_code(409);
         echo json_encode(["status" => "error", "message" => "Email นี้ถูกใช้งานไปแล้ว"]);
     } else {
-        echo json_encode(["status" => "error", "message" => "Error: " . $e->getMessage()]);
+        error_log('Registration database error: ' . $e->getMessage());
+        http_response_code(503);
+        echo json_encode(["status" => "error", "message" => "ระบบฐานข้อมูลยังไม่พร้อม กรุณาลองอีกครั้งภายหลัง"]);
     }
+} catch (RuntimeException $e) {
+    error_log('Registration configuration error: ' . $e->getMessage());
+    http_response_code(503);
+    echo json_encode(["status" => "error", "message" => "เซิร์ฟเวอร์ยังไม่พร้อม กรุณาลองอีกครั้งภายหลัง"]);
 }

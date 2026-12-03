@@ -6,7 +6,7 @@ try {
     $data = json_decode(file_get_contents('php://input'), true); 
 
     $email = isset($data['email']) ? trim($data['email']) : ''; 
-    $password = isset($data['password']) ? trim($data['password']) : '';
+    $password = $data['password'] ?? '';
 
     if (empty($email) || empty($password)) {
         throw new Exception("กรุณากรอกข้อมูลให้ครบถ้วน");
@@ -20,6 +20,7 @@ try {
         // ตรวจสอบว่ามีชื่อหรือบทบาทหรือยัง
         $is_complete = !empty($user['full_name']) && !empty($user['user_role']);
         // บันทึก Session
+        session_regenerate_id(true);
         $_SESSION['user_id'] = $user['user_id'];
         $_SESSION['full_name'] = $user['full_name'];
 
@@ -30,7 +31,8 @@ try {
                 "full_name" => $user['full_name'],
                 "email" => $user['email'],
                 "user_role" => $user['user_role'],
-                "pretest_done" => (int)$user['pretest_done']
+                "pretest_done" => (int)$user['pretest_done'],
+                "posttest_done" => (int)$user['posttest_done']
             ]
         ]);
     } else {

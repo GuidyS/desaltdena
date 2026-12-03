@@ -40,11 +40,6 @@ const Dashboard = () => {
 
     if (guest) return;
     
-    if (userData && userData.pretest_done === 0) {
-      navigate("/pretest", { replace: true });
-      return;
-    }
-
     const fetchWeeklyData = async () => {
       try {
         // ดึงข้อมูล user_id จาก localStorage เพื่อใช้เรียก API
@@ -89,7 +84,7 @@ const Dashboard = () => {
     };
     
     fetchWeeklyData();
-  }, [navigate, guest, userData?.user_id, userData?.pretest_done]); // ใส่ dependency ป้องกัน warning
+  }, [navigate, guest, userData?.user_id]);
 
   const needsPosttest = (() => {
       if (!userData || userData.posttest_done !== 0) return false;
@@ -114,6 +109,18 @@ const Dashboard = () => {
             }}
           >
             เข้าสู่ระบบ
+          </button>
+        </div>
+      )}
+
+      {!guest && Number(userData.pretest_done) === 0 && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+          <p className="text-sm text-foreground">ทำแบบทดสอบก่อนเริ่มใช้งานเพื่อรับแต้มสะสม</p>
+          <button
+            className="rounded-xl gradient-btn px-4 py-2 text-sm font-semibold text-primary-foreground"
+            onClick={() => navigate("/pretest")}
+          >
+            ทำแบบทดสอบ
           </button>
         </div>
       )}

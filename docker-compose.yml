@@ -1,4 +1,3 @@
-version: '3.8'
 services:
 
   # Frontend
@@ -6,8 +5,12 @@ services:
     build: 
       context: ./frontend
       dockerfile: Dockerfile
+    depends_on:
+      - backend
     ports:
-      - "5174:5174"  # เข้าผ่าน Browser ด้วย http://localhost:5173
+      - "5174:5174"
+    environment:
+      API_PROXY_TARGET: http://backend
     volumes:
       - ./frontend:/app
       - /app/node_modules
@@ -23,6 +26,12 @@ services:
       dockerfile: Dockerfile
     depends_on:
       - db
+    environment:
+      DB_HOST: db
+      DB_NAME: sodium_tracking
+      DB_USER: admin
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      FRONTEND_ORIGIN: http://localhost:5174
     volumes:
       - ./backend/src:/var/www/html/
     ports:
@@ -42,7 +51,7 @@ services:
     ports:
       - "9907:3306"
     volumes:
-      #- ./backend/nurseproject_test.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       - ./mysql-data:/var/lib/mysql
 
   phpmyadmin:

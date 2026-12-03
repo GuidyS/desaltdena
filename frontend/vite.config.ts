@@ -8,6 +8,12 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 5174,
+    proxy: {
+      "/index.php": {
+        target: process.env.API_PROXY_TARGET || "http://localhost:8888",
+        changeOrigin: true,
+      },
+    },
     watch: {
       usePolling: true,
     },

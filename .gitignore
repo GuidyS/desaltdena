@@ -32,5 +32,6 @@ dist-ssr
 # backend
 backend/src/vendor/
 config.php
+!backend/src/config/config.php
 
 /mysql-data

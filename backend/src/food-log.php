@@ -127,14 +127,7 @@ elseif ($method === 'POST') {
     // ✅ กรณีที่ 1: บันทึกแต้มจากแบบทดสอบ (Pretest / Posttest)
     if ($action === 'submit_test') {
         $test_type = $data['test_type']; 
-        $current_date = date('Y-m-d');
-        
-        // เงื่อนไขวันที่: Pretest (18 มี.ค. 69), Posttest (20-31 มี.ค. 69)
-        $is_valid_date = false;
-        if ($test_type === 'pre' && $current_date === '2026-03-13') $is_valid_date = true;
-        if ($test_type === 'post' && ($current_date >= '2026-03-20' && $current_date <= '2026-03-31')) $is_valid_date = true;
-
-        if ($is_valid_date) {
+        if ($test_type === 'pre' || $test_type === 'post') {
             $field = ($test_type === 'pre') ? 'pretest_done' : 'posttest_done';
             // เพิ่ม 1 แต้ม และป้องกันการทำซ้ำด้วยเงื่อนไข $field = 0
             $stmt = $db->prepare("UPDATE users SET $field = 1, total_points = total_points + 1 WHERE user_id = :uid AND $field = 0");
@@ -146,7 +139,7 @@ elseif ($method === 'POST') {
                 echo json_encode(["status" => "error", "message" => "คุณเคยรับแต้มส่วนนี้ไปแล้ว"]);
             }
         } else {
-            echo json_encode(["status" => "error", "message" => "ไม่อยู่ในช่วงเวลาที่กำหนด"]);
+            echo json_encode(["status" => "error", "message" => "ประเภทแบบทดสอบไม่ถูกต้อง"]);
         }
         exit;
     }
@@ -170,6 +163,13 @@ elseif ($method === 'POST') {
                 $stmt->execute([':lid' => $log_id, ':fid' => $food['food_id'], ':mtype' => $meal_type]);
                 $total_added_sodium += $food['sodium_mg'];
             }
+
+            $stmt = $db->prepare("UPDATE daily_logs SET total_sodium_daily = (
+                SELECT COALESCE(SUM(li.quantity * f.sodium_mg), 0)
+                FROM log_items li JOIN foods f ON li.food_id = f.food_id
+                WHERE li.log_id = :lid
+            ) WHERE log_id = :lid_update");
+            $stmt->execute([':lid' => $log_id, ':lid_update' => $log_id]);
 
             // 2. ตรวจสอบจำนวนรายการอาหารทั้งหมดของ User เพื่อให้แต้ม
             // เงื่อนไข: บันทึกครบทุกๆ 3 รายการ ได้ 1 แต้ม (ไม่จำกัดวัน)
