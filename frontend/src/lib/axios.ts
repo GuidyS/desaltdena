@@ -7,7 +7,7 @@ const api = axios.create({
     headers: {
         'Content-Type': 'application/json',
     },
-    // สำคัญมาก: เพื่อให้เบราว์เซอร์ส่ง Cookie/Session กลับไปที่ Railway
+    // ส่ง session cookie ไปกับคำขอ API
     withCredentials: true 
 });
 

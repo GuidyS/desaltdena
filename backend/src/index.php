@@ -1,6 +1,4 @@
 <?php
-    session_start();
-
     // ตั้งค่า CORS (ต้องอยู่บรรทัดแรกๆ ก่อน logic อื่น)
     header('Content-Type: application/json; charset=utf-8');
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
@@ -19,6 +17,20 @@
     }
 
     $page = isset($_GET['page']) ? $_GET['page'] : '';
+
+    if ($page !== 'health') {
+        require_once __DIR__ . '/auth/database-session.php';
+        session_set_save_handler(new DatabaseSession(), true);
+        session_set_cookie_params([
+            'lifetime' => 0,
+            'path' => '/',
+            'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        session_start();
+    }
 
     switch ($page) {
 

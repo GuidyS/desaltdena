@@ -15,6 +15,13 @@ CREATE TABLE IF NOT EXISTS users (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS sessions (
+    session_id VARCHAR(128) PRIMARY KEY,
+    data MEDIUMBLOB NOT NULL,
+    expires_at DATETIME NOT NULL,
+    KEY sessions_expires_at (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS locations (
     location_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     location_name VARCHAR(255) NOT NULL
