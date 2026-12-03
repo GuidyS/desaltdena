@@ -1,11 +1,24 @@
-# Local frontend and backend
+# Desalt DeNa
 
-1. Copy `.env.example` to `.env` and set both MySQL passwords.
-2. Enable hardware virtualization in BIOS/UEFI and the Windows Virtual Machine Platform feature if Docker Desktop reports that WSL2 cannot start. Restart Windows after changing those settings.
-3. Start Docker Desktop, then run `docker compose up --build` from this directory.
-4. Open `http://localhost:5174`. The Vite server forwards `/index.php` requests to the PHP backend inside Docker.
-5. Check `http://localhost:5174/index.php?page=health`. A working connection returns `{"status":"success","service":"backend"}`.
+Desalt DeNa เป็นเว็บแอปสำหรับช่วยติดตามปริมาณโซเดียมที่ได้รับในแต่ละวัน พัฒนาร่วมกับคณะเภสัชศาสตร์ มหาวิทยาลัยสยาม
 
-For a frontend started outside Docker with `npm run dev` in `frontend/`, the proxy uses `http://localhost:8888` by default. Set `API_PROXY_TARGET` if the backend is elsewhere. For a deployed frontend, set `VITE_API_BASE_URL` to the backend origin and set the backend's `FRONTEND_ORIGIN` to the exact frontend origin so credentialed requests are allowed.
+## เกี่ยวกับโครงการ
 
-The database tables are created from `backend/init.sql` on the first MySQL startup. They start empty; no food or medicine records are included. MySQL does not rerun this script for an existing `mysql-data` directory.
+เว็บนี้ช่วยให้ผู้ใช้บันทึกอาหารและติดตามปริมาณโซเดียม ดูข้อมูลการบริโภคย้อนหลัง และเข้าถึงข้อมูลเกี่ยวกับอาหาร ยา และสมุนไพร ผู้ใช้สามารถสมัครสมาชิกเพื่อบันทึกข้อมูลของตนเอง หรือเข้าใช้งานบางส่วนในฐานะผู้เยี่ยมชม
+
+## เทคโนโลยีที่ใช้
+
+- Frontend: React, TypeScript, Vite และ Tailwind CSS
+- Backend: PHP 8.3
+- ฐานข้อมูลในเครื่อง: MySQL
+- การพัฒนาบนเครื่อง: Docker Compose
+
+## วิธีรันในเครื่อง
+
+1. ติดตั้งและเปิด Docker Desktop
+2. คัดลอกไฟล์ `.env.example` เป็น `.env`
+3. กำหนดค่า `MYSQL_ROOT_PASSWORD` และ `MYSQL_PASSWORD` ในไฟล์ `.env`
+4. รันคำสั่งจากโฟลเดอร์หลักของโปรเจกต์:
+
+   ```bash
+   docker compose up --build
