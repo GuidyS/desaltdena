@@ -120,16 +120,6 @@ const baseCategories: Category[] = [
           </h1>
         </div>
 
-        {(isLoading || dataError || categories.every((category) => category.items.length === 0)) && (
-          <p className="rounded-xl bg-card/70 px-4 py-3 text-sm text-muted-foreground">
-            {isLoading
-              ? "กำลังโหลดรายการยาและสมุนไพร..."
-              : dataError
-                ? "รายการยาและสมุนไพรยังไม่พร้อมใช้งาน สามารถดูอินโฟกราฟิกด้านล่างได้"
-                : "ยังไม่มีรายการยาและสมุนไพรเพิ่มเติม สามารถดูอินโฟกราฟิกด้านล่างได้"}
-          </p>
-        )}
-
         <div className="space-y-4">
           {categories.map((cat, i) => {
             const Icon = cat.icon;
@@ -158,17 +148,8 @@ const baseCategories: Category[] = [
                 </div>
 
                 {/* Tags area - click to expand dropdown */}
-                {cat.items.length === 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => setViewingImage(cat.infographic)}
-                    className="block w-full p-3 text-left"
-                  >
-                    <img src={cat.infographic} alt={`อินโฟกราฟิก ${cat.title}`} className="mx-auto max-h-64 w-full rounded-xl object-contain" />
-                    <span className="mt-2 block text-center text-xs text-muted-foreground">กดภาพเพื่อดูขนาดเต็ม</span>
-                  </button>
-                ) : <div
-                  className="p-3 cursor-pointer"
+                <div
+                  className="min-h-10 p-3 cursor-pointer"
                   onClick={() => {
                     setExpandedCategory(isOpen ? null : cat.title);
                     setExpandedItem(null);
@@ -189,7 +170,7 @@ const baseCategories: Category[] = [
                     </div>
                     <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
                   </div>
-                </div>}
+                </div>
 
                 {/* Dropdown detail list */}
                 <AnimatePresence>
@@ -202,6 +183,21 @@ const baseCategories: Category[] = [
                       className="overflow-hidden"
                     >
                       <div className="px-3 pb-3 space-y-2">
+                        {cat.items.length === 0 && (
+                          <div className="rounded-xl bg-secondary/40 p-3 text-center">
+                            <p className="mb-3 text-sm text-muted-foreground">
+                              {isLoading
+                                ? "กำลังโหลดรายการ..."
+                                : dataError
+                                  ? "รายการจากฐานข้อมูลยังไม่พร้อมใช้งาน"
+                                  : "ยังไม่มีรายการเพิ่มเติมในหมวดนี้"}
+                            </p>
+                            <button type="button" onClick={() => setViewingImage(cat.infographic)} className="w-full">
+                              <img src={cat.infographic} alt={`อินโฟกราฟิก ${cat.title}`} className="mx-auto max-h-72 w-full rounded-lg object-contain" />
+                              <span className="mt-2 block text-xs text-primary">กดภาพเพื่อดูอินโฟกราฟิกขนาดเต็ม</span>
+                            </button>
+                          </div>
+                        )}
                         {cat.items.map((item, idx) => {
                           const isItemExpanded = expandedItem === item.name;
                           return (
